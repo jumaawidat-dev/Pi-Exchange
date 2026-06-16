@@ -3,13 +3,21 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: PiEXChange API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: rates
+    description: Exchange rate operations
+  - name: trades
+    description: Trade operations
+  - name: wallet
+    description: Wallet operations
+  - name: market
+    description: Market overview
 paths:
   /healthz:
     get:
@@ -24,6 +32,183 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /rates:
+    get:
+      operationId: listRates
+      tags: [rates]
+      summary: List all exchange rates for Pi
+      responses:
+        "200":
+          description: List of exchange rates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExchangeRate"
+
+  /rates/{symbol}:
+    get:
+      operationId: getRate
+      tags: [rates]
+      summary: Get exchange rate for a specific currency pair
+      parameters:
+        - name: symbol
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Exchange rate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExchangeRate"
+        "404":
+          description: Rate not found
+
+  /trades:
+    get:
+      operationId: listTrades
+      tags: [trades]
+      summary: List all trades
+      responses:
+        "200":
+          description: List of trades
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Trade"
+    post:
+      operationId: createTrade
+      tags: [trades]
+      summary: Create a new trade (swap Pi for another currency)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TradeInput"
+      responses:
+        "201":
+          description: Trade created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trade"
+        "400":
+          description: Invalid trade
+
+  /trades/{id}:
+    get:
+      operationId: getTrade
+      tags: [trades]
+      summary: Get a specific trade
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Trade details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trade"
+        "404":
+          description: Trade not found
+
+  /wallet:
+    get:
+      operationId: getWallet
+      tags: [wallet]
+      summary: Get wallet balances
+      responses:
+        "200":
+          description: Wallet with all balances
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+
+  /wallet/deposit:
+    post:
+      operationId: depositFunds
+      tags: [wallet]
+      summary: Deposit funds into the wallet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FundInput"
+      responses:
+        "200":
+          description: Updated wallet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+        "400":
+          description: Invalid deposit
+
+  /market/summary:
+    get:
+      operationId: getMarketSummary
+      tags: [market]
+      summary: Get market summary stats (Pi price, 24h volume, change)
+      responses:
+        "200":
+          description: Market summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketSummary"
+
+  /market/chart:
+    get:
+      operationId: getPriceChart
+      tags: [market]
+      summary: Get Pi price history for charting
+      parameters:
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d]
+            default: 24h
+      responses:
+        "200":
+          description: Price chart data points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChartPoint"
+
+  /market/top-pairs:
+    get:
+      operationId: getTopPairs
+      tags: [market]
+      summary: Get top trading pairs by volume
+      responses:
+        "200":
+          description: Top trading pairs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TradingPair"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +219,132 @@ components:
       required:
         - status
 
+    ExchangeRate:
+      type: object
+      required: [symbol, name, price, change24h, volume24h, high24h, low24h, logoUrl]
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        price:
+          type: number
+        change24h:
+          type: number
+        volume24h:
+          type: number
+        high24h:
+          type: number
+        low24h:
+          type: number
+        logoUrl:
+          type: string
+
+    Trade:
+      type: object
+      required: [id, fromSymbol, toSymbol, fromAmount, toAmount, rate, status, createdAt]
+      properties:
+        id:
+          type: integer
+        fromSymbol:
+          type: string
+        toSymbol:
+          type: string
+        fromAmount:
+          type: number
+        toAmount:
+          type: number
+        rate:
+          type: number
+        status:
+          type: string
+          enum: [pending, completed, failed]
+        createdAt:
+          type: string
+
+    TradeInput:
+      type: object
+      required: [fromSymbol, toSymbol, fromAmount]
+      properties:
+        fromSymbol:
+          type: string
+        toSymbol:
+          type: string
+        fromAmount:
+          type: number
+
+    WalletBalance:
+      type: object
+      required: [symbol, name, amount, valueUsd, logoUrl]
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        amount:
+          type: number
+        valueUsd:
+          type: number
+        logoUrl:
+          type: string
+
+    Wallet:
+      type: object
+      required: [totalValueUsd, balances]
+      properties:
+        totalValueUsd:
+          type: number
+        balances:
+          type: array
+          items:
+            $ref: "#/components/schemas/WalletBalance"
+
+    FundInput:
+      type: object
+      required: [symbol, amount]
+      properties:
+        symbol:
+          type: string
+        amount:
+          type: number
+
+    MarketSummary:
+      type: object
+      required: [piPrice, piChange24h, piVolume24h, piMarketCap, totalTrades24h, activePairs]
+      properties:
+        piPrice:
+          type: number
+        piChange24h:
+          type: number
+        piVolume24h:
+          type: number
+        piMarketCap:
+          type: number
+        totalTrades24h:
+          type: integer
+        activePairs:
+          type: integer
+
+    ChartPoint:
+      type: object
+      required: [timestamp, price]
+      properties:
+        timestamp:
+          type: string
+        price:
+          type: number
+
+    TradingPair:
+      type: object
+      required: [baseSymbol, quoteSymbol, volume24h, price, change24h]
+      properties:
+        baseSymbol:
+          type: string
+        quoteSymbol:
+          type: string
+        volume24h:
+          type: number
+        price:
+          type: number
+        change24h:
+          type: number

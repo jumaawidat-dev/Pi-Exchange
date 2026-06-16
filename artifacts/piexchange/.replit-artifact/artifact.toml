@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "PiEXChange"
+version = "1.0.0"
+id = "artifacts/piexchange"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25923
+
+[services.development]
+run = "pnpm --filter @workspace/piexchange run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/piexchange", "run", "build" ]
+publicDir = "artifacts/piexchange/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25923"
+BASE_PATH = "/"
