@@ -1,10 +1,13 @@
 import { Link, useLocation } from "wouter";
 import { Activity, ArrowRightLeft, Wallet, LineChart, Cpu } from "lucide-react";
 import { useHealthCheck } from "@workspace/api-client-react";
+import { Button } from "@/components/ui/button";
+import { usePiAuth } from "@/lib/pi-auth";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { data: health } = useHealthCheck();
+  const { user, sdkStatus, isSigningIn, signIn } = usePiAuth();
 
   const navItems = [
     { href: "/", icon: Activity, label: "Dashboard" },
@@ -61,6 +64,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col h-[100dvh] overflow-hidden">
+        <header className="shrink-0 border-b border-border bg-card/70 px-4 py-3 md:px-8">
+          <div className="mx-auto flex max-w-6xl items-center justify-end">
+            {user ? (
+              <div className="flex items-center gap-3 rounded-full border border-border bg-secondary/50 px-4 py-2">
+                <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+                <span className="text-xs text-muted-foreground">Pi account</span>
+                <span className="font-medium">{user.username}</span>
+              </div>
+            ) : (
+              <Button
+                onClick={() => void signIn()}
+                disabled={sdkStatus !== "ready" || isSigningIn}
+                title={sdkStatus === "ready" ? "Sign in with your Pi account" : "Pi SDK is not ready"}
+              >
+                {isSigningIn ? "Connecting..." : "Sign in with Pi"}
+              </Button>
+            )}
+          </div>
+        </header>
         <div className="flex-1 overflow-y-auto p-4 md:p-8">
           <div className="max-w-6xl mx-auto space-y-6">
             {children}
