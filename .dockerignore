@@ -1,0 +1,11 @@
+.git
+.local
+.cache
+.agents
+.replit
+.replitignore
+.npmrc
+**/node_modules
+**/dist
+**/.tsbuildinfo
+artifacts/**/.replit-artifact
