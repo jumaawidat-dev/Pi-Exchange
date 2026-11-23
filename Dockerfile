@@ -1,4 +1,5 @@
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+# The workspace lockfile excludes musl native packages, so build on glibc.
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS build
 
 WORKDIR /workspace
 
