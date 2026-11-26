@@ -19,3 +19,4 @@ const SERVICES_CATALOG = [
     id: "srv-2",
     title: "Smart Contract & Pi SDK Integration",
     category: "Development",
+    sel…
